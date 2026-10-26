@@ -835,4 +835,5 @@ There's no CI pipeline and no linter config committed yet, so run `go vet ./...`
 
 ## License
 
-[MIT](LICENSE) — free to use, modify and ship, including commercially.
+[Apache 2.0](LICENSE) — free to use, modify and ship, including commercially, with an
+explicit patent grant and a requirement to preserve attribution notices.
