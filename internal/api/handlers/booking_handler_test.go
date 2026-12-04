@@ -15,12 +15,7 @@ import (
 	"github.com/google/uuid"
 )
 
-/**
- * Sends the same reservation id twice. Both copies pass the availability
- * pre check, the first UPDATE books the seat and the second finds it no longer
- * available, so the handler must roll the whole batch back.
- */
-func TestApiConfig_handleSeatBooking_RollsBackWholeBatch(t *testing.T) {
+func TestBookingHandler_Book_RollsBackWholeBatch(t *testing.T) {
 	conn := testdb.OpenAndMigrate(t)
 	if conn == nil {
 		t.Skip("TEST_DB_URL not set")
@@ -92,20 +87,23 @@ func TestApiConfig_handleSeatBooking_RollsBackWholeBatch(t *testing.T) {
 		t.Fatalf("Failed to create reservation: %v", err)
 	}
 
-	cfg := newTestApiConfigWithPool(q, scope.Beginner)
+	h := &BookingHandler{
+		DB:       q,
+		Pool:     scope.Beginner,
+		Validate: newTestValidator(q),
+	}
 
 	body := fmt.Sprintf(`{"seat_reservations": ["%s", "%s"]}`, res.ID, res.ID)
 	req := httptest.NewRequest(http.MethodPost, "/api/seats/book", strings.NewReader(body))
 	req = req.WithContext(context.WithValue(ctx, "user_id", usr.ID))
 	rec := httptest.NewRecorder()
 
-	cfg.handleSeatBooking(rec, req)
+	h.Book(rec, req)
 
 	if rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("status = %d, want %d; body: %s", rec.Code, http.StatusUnprocessableEntity, rec.Body.String())
 	}
 
-	// the first UPDATE must have been rolled back along with the second's failure
 	got, err := q.GetUserBookingById(ctx, database.GetUserBookingByIdParams{
 		ID:     res.ID,
 		UserID: usr.ID,

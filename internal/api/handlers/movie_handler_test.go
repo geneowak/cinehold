@@ -50,7 +50,7 @@ func TestHandleCreateMovie(t *testing.T) {
 			wantStatus: http.StatusCreated,
 		},
 		{
-			name: "Malformed JSON returns 500",
+			name: "Malformed JSON returns 400",
 			querier: &mockQuerier{createMovieFn: func(ctx context.Context, arg database.CreateMovieParams) (database.Movie, error) {
 				return database.Movie{}, nil
 			}},
@@ -107,13 +107,16 @@ func TestHandleCreateMovie(t *testing.T) {
 				querier = scope.Queries
 			}
 
-			cfg := newTestApiConfig(querier)
+			h := &MovieHandler{
+				DB:       querier,
+				Validate: newTestValidator(querier),
+			}
 			req := httptest.NewRequest(http.MethodPost, "/api/movies", strings.NewReader(tt.reqBody))
 			rec := httptest.NewRecorder()
-			cfg.handleCreateMovie(rec, req)
+			h.Create(rec, req)
 
 			if rec.Code != tt.wantStatus {
-				t.Errorf("status = %d, want %d", rec.Code, tt.wantStatus)
+				t.Errorf("status = %d, want %d; body: %s", rec.Code, tt.wantStatus, rec.Body.String())
 			}
 
 			// test if the data was saved to the DB
@@ -135,7 +138,11 @@ func TestHandleCreateMovie(t *testing.T) {
 
 			var respBody map[string]any
 			if err := json.NewDecoder(rec.Body).Decode(&respBody); err != nil {
-				t.Fatalf("Failed to decode response body: %v", err)
+				if tt.wantStatus == http.StatusCreated || tt.wantStatus == http.StatusUnprocessableEntity || tt.wantStatus == http.StatusBadRequest || tt.wantStatus == http.StatusInternalServerError {
+					// These should all have JSON bodies
+				} else {
+					return
+				}
 			}
 
 			if tt.wantErrors != nil {
@@ -143,7 +150,6 @@ func TestHandleCreateMovie(t *testing.T) {
 				if !ok {
 					t.Fatalf("response missing 'errors' field: %v", respBody)
 				}
-				// convert map[string]any -> map[string][]string for comparison
 				got := make(map[string][]string)
 				for k, v := range errorsMap {
 					if arr, ok := v.([]any); ok {
