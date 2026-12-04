@@ -49,6 +49,11 @@ func (app *Application) SetupServer(port string) *http.Server {
 		Validate: app.Validate,
 	}
 
+	userH := &handlers.UserHandler{
+		DB:       app.DB,
+		Validate: app.Validate,
+	}
+
 	// Middleware
 	authMW := middleware.NewAuth(app.DB, app.JwtSecret)
 	adminMW := middleware.NewAdminAuth(app.DB, app.JwtSecret)
@@ -60,7 +65,7 @@ func (app *Application) SetupServer(port string) *http.Server {
 	mux.HandleFunc("POST /api/auth/revoke", authH.RevokeToken)
 
 	// Admin routes
-	mux.Handle("PUT /api/users/{userId}", adminMW.Apply(movieH.UpdateUserAdminStatus))
+	mux.Handle("PUT /api/users/{userId}", adminMW.Apply(userH.UpdateAdminStatus))
 	mux.Handle("POST /api/movies", adminMW.Apply(movieH.Create))
 	mux.Handle("POST /api/movies/{movieId}/show-times", adminMW.Apply(movieH.CreateShowTime))
 	mux.Handle("GET /api/admin/movies", adminMW.Apply(movieH.AdminList))

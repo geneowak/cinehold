@@ -30,10 +30,10 @@ func OpenAndMigrate(t *testing.T) *pgx.Conn {
 	t.Helper()
 	ctx := context.Background()
 
-	err := godotenv.Load("../.env.testing")
-	if err != nil {
-		t.Fatalf("Error loading .env file: %v", err)
-	}
+	_ = godotenv.Load("../../../.env.testing")
+	_ = godotenv.Load("../../.env.testing")
+	_ = godotenv.Load("../.env.testing")
+	_ = godotenv.Load(".env.testing")
 
 	dsn := os.Getenv("TEST_DB_URL")
 	if dsn == "" {
