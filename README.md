@@ -670,7 +670,7 @@ shape every Laravel frontend developer already expects:
 ```
 
 `go-playground/validator` reports failures by struct tag, which a JavaScript client can't
-do anything useful with. [`handlers/validation.go`](handlers/validation.go) translates on
+do anything useful with. [`internal/validator/validator.go`](internal/validator/validator.go) translates on
 two fronts: `RegisterTagNameFunc` maps field names to their JSON equivalents so error keys
 match the wire format rather than the Go struct, and `getErrorMsg` hand-writes a readable
 message per validation tag — including separate wording for slices and maps versus plain
